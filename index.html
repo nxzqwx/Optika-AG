@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optika AG — Očna optika</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --forest: #0C1A16;
+      --forest-2: #12241F;
+      --cream: #F8F5EE;
+      --sage: #E9EEEA;
+      --ink: #13201C;
+      --ink-2: #4B5B55;
+      --muted: #7C8B85;
+      --brass: #D4B282;
+      --brass-dark: #9B7A4B;
+      --line-dark: rgba(248, 245, 238, 0.12);
+      --line: rgba(19, 32, 28, 0.12);
+      --container: 1300px;
+      --px: clamp(22px, 5vw, 64px);
+      --py: clamp(92px, 10vw, 148px);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .serif { font-family: 'Playfair Display', Georgia, serif; font-weight: 400; }
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .container { max-width: var(--container); margin: 0 auto; padding: 0 var(--px); }
+    a { color: inherit; }
+
+    /* HEADER */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(12, 26, 22, 0.6);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line-dark);
+      color: var(--cream);
+      transition: background 0.35s, color 0.35s, border-color 0.35s;
+    }
+    header.light {
+      background: rgba(248, 245, 238, 0.94);
+      border-bottom-color: var(--line);
+      color: var(--ink);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 82px; gap: 24px; }
+    .brand {
+      text-decoration: none; font-family: 'Playfair Display', serif;
+      font-size: 1.45rem; letter-spacing: 0.08em; font-weight: 500;
+    }
+    .nav-links { display: flex; gap: 38px; list-style: none; }
+    .nav-links a { text-decoration: none; font-size: 0.88rem; opacity: 0.82; transition: opacity 0.2s; }
+    .nav-links a:hover { opacity: 1; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 26px; font-size: 0.8rem; font-weight: 500;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      text-decoration: none; border: 1px solid transparent; cursor: pointer;
+      transition: all 0.28s var(--ease);
+    }
+    .btn-brass { background: var(--brass); color: var(--forest); font-weight: 600; }
+    .btn-brass:hover { background: #E3C69B; }
+    .btn-forest { background: var(--forest); color: var(--cream); }
+    .btn-forest:hover { background: var(--brass-dark); }
+    .btn-ghost { background: transparent; color: inherit; border-color: currentColor; opacity: 0.85; }
+    .btn-ghost:hover { opacity: 1; background: rgba(255,255,255,0.06); }
+
+    .menu-btn {
+      display: none; background: none; border: 1px solid currentColor; color: inherit;
+      width: 40px; height: 40px; cursor: pointer; align-items: center; justify-content: center;
+    }
+    .mob-menu {
+      display: none; background: var(--forest); color: var(--cream);
+      border-bottom: 1px solid var(--line-dark); padding: 24px var(--px) 32px;
+    }
+    .mob-menu.open { display: block; }
+    .mob-menu ul { list-style: none; display: grid; gap: 18px; margin-bottom: 24px; }
+    .mob-menu a { text-decoration: none; font-family: 'Playfair Display', serif; font-size: 1.45rem; }
+
+    /* =====================================================================
+       INTERACTIVE IRIS / LIGHT-ADAPTIVE APERTURE HERO
+       ===================================================================== */
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      background: radial-gradient(circle at 68% 50%, #152D26 0%, #0C1A16 68%);
+      color: var(--cream);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding-top: 82px;
+      overflow: hidden;
+    }
+    #irisCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
+    }
+    .hero-grad {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: linear-gradient(90deg, rgba(12,26,22,0.88) 0%, rgba(12,26,22,0.42) 52%, rgba(12,26,22,0.12) 100%);
+    }
+    .hero-main {
+      position: relative; z-index: 3; pointer-events: none;
+      flex: 1; display: flex; align-items: center;
+      padding: clamp(56px, 8vh, 96px) 0 40px;
+    }
+    .hero-box { max-width: 580px; pointer-events: auto; }
+    .eyebrow { color: var(--brass); margin-bottom: 20px; display: block; }
+    h1 {
+      font-size: clamp(2.9rem, 5.6vw, 4.9rem);
+      line-height: 1.05; letter-spacing: -0.015em; margin-bottom: 24px;
+    }
+    h1 em { font-style: italic; color: var(--brass); }
+    .hero-box p {
+      font-size: 1.02rem; color: rgba(248, 245, 238, 0.78);
+      max-width: 460px; margin-bottom: 36px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+    .hero-strip {
+      position: relative; z-index: 3;
+      border-top: 1px solid var(--line-dark);
+      background: rgba(12, 26, 22, 0.65);
+      backdrop-filter: blur(12px);
+    }
+    .hero-strip-in {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; padding: 16px 0;
+    }
+    .light-toggle { display: flex; align-items: center; gap: 10px; }
+    .lt-btn {
+      background: transparent; border: 1px solid var(--line-dark);
+      color: rgba(248, 245, 238, 0.7); padding: 6px 14px; cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem;
+      letter-spacing: 0.1em; text-transform: uppercase; transition: all 0.2s;
+    }
+    .lt-btn.active, .lt-btn:hover {
+      border-color: var(--brass); color: var(--brass); background: rgba(212,178,130,0.1);
+    }
+
+    /* SECTIONS */
+    .section { padding: var(--py) 0; }
+    .section-sage { background: var(--sage); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .sec-head {
+      max-width: 680px; margin-bottom: clamp(48px, 6vw, 76px);
+    }
+    .sec-head h2 {
+      font-size: clamp(2.1rem, 3.8vw, 3.2rem); line-height: 1.1; margin: 12px 0 14px;
+    }
+    .sec-head h2 em { font-style: italic; color: var(--brass-dark); }
+    .sec-head p { color: var(--ink-2); font-size: 0.98rem; }
+
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+
+    /* STAGGERED EDITORIAL SERVICES */
+    .ed-list { border-top: 1px solid var(--line); }
+    .ed-row {
+      display: grid; grid-template-columns: 90px 1fr 1.2fr; gap: 32px; align-items: baseline;
+      padding: clamp(28px, 3.5vw, 44px) 0; border-bottom: 1px solid var(--line);
+      transition: padding-left 0.3s var(--ease);
+    }
+    .ed-row:hover { padding-left: 12px; }
+    .ed-row h3 { font-size: clamp(1.55rem, 2.4vw, 2.05rem); line-height: 1.15; }
+    .ed-row p { color: var(--ink-2); font-size: 0.95rem; }
+
+    /* LIFESTYLE LENS SELECTOR */
+    .life-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px; }
+    .life-btn {
+      background: var(--cream); border: 1px solid var(--line);
+      padding: 11px 22px; font-family: inherit; font-size: 0.88rem; font-weight: 500;
+      color: var(--ink-2); cursor: pointer; transition: all 0.25s;
+    }
+    .life-btn.active, .life-btn:hover {
+      background: var(--forest); color: var(--cream); border-color: var(--forest);
+    }
+    .life-panel {
+      background: var(--cream); border: 1px solid var(--line);
+      padding: clamp(32px, 4.5vw, 54px);
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center;
+    }
+    .life-panel h3 { font-size: 2rem; margin-bottom: 12px; }
+    .life-panel p { color: var(--ink-2); font-size: 0.96rem; }
+    .life-box {
+      border-left: 2px solid var(--brass-dark); padding-left: 24px;
+      display: grid; gap: 16px;
+    }
+    .lb-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+    .lb-val { font-size: 0.96rem; font-weight: 500; color: var(--ink); }
+
+    /* CONTACT */
+    .contact-grid {
+      display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(44px, 6vw, 88px); align-items: start;
+    }
+    .c-list { margin-top: 28px; border-top: 1px solid var(--line); }
+    .c-item {
+      display: flex; justify-content: space-between; gap: 16px;
+      padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 0.94rem;
+    }
+    .c-item span { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; }
+    .c-item strong { font-weight: 500; text-align: right; }
+    .c-item a { text-decoration: none; color: var(--brass-dark); }
+
+    .form-wrap {
+      background: var(--sage); border: 1px solid var(--line);
+      padding: clamp(30px, 4.5vw, 50px);
+    }
+    .form-wrap h3 { font-size: 1.95rem; margin-bottom: 6px; }
+    .form-wrap > p { color: var(--ink-2); font-size: 0.92rem; margin-bottom: 26px; }
+    .f-grid { display: grid; gap: 18px; }
+    .f-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .field label { display: block; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-2); margin-bottom: 7px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 12px 15px; border: 1px solid var(--line);
+      background: var(--cream); font-family: inherit; font-size: 0.94rem; color: var(--ink); outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--forest); }
+    .ok-box {
+      display: none; padding: 14px 18px; border-left: 3px solid var(--forest);
+      background: var(--cream); font-size: 0.9rem;
+    }
+
+    footer {
+      background: var(--forest); color: rgba(248, 245, 238, 0.6);
+      padding: 46px 0; font-size: 0.84rem;
+    }
+    .foot-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+
+    @media (max-width: 1024px) {
+      .ed-row, .life-panel, .contact-grid { grid-template-columns: 1fr; gap: 16px; }
+      .life-box { border-left: none; padding-left: 0; border-top: 1px solid var(--line); padding-top: 20px; }
+    }
+    @media (max-width: 720px) {
+      .nav-links, .nav .btn-ghost { display: none; }
+      .menu-btn { display: flex; }
+      .f-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header id="hdr3">
+    <div class="container nav">
+      <a href="#" class="brand">OPTIKA AG</a>
+      <ul class="nav-links">
+        <li><a href="#usluge">Usluge</a></li>
+        <li><a href="#nacin-zivota">Odabir leća</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+      </ul>
+      <a href="#kontakt" class="btn btn-ghost">Rezerviraj termin</a>
+      <button class="menu-btn" id="mBtn3" aria-label="Izbornik">☰</button>
+    </div>
+    <div class="mob-menu" id="mMenu3">
+      <ul>
+        <li><a href="#usluge" class="m3">Usluge</a></li>
+        <li><a href="#nacin-zivota" class="m3">Odabir leća</a></li>
+        <li><a href="#kontakt" class="m3">Kontakt</a></li>
+      </ul>
+      <a href="#kontakt" class="btn btn-brass" style="width:100%;">Rezerviraj termin</a>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE OPTICAL IRIS / APERTURE HERO -->
+  <section class="hero" id="hero3">
+    <canvas id="irisCanvas" aria-label="Interaktivna animacija šarenice i prilagodbe svjetlu"></canvas>
+    <div class="hero-grad"></div>
+
+    <div class="hero-main">
+      <div class="container">
+        <div class="hero-box">
+          <span class="mono eyebrow">Očna optika &amp; optometrija</span>
+          <h1>Svjetlost u savršenoj <em>ravnoteži</em> s vašim okom.</h1>
+          <p>U Optici AG spajamo pažljivu kontrolu vida, bezvremenske okvire i naočalne leće prilagođene svakom trenutku vašeg dana.</p>
+          <div class="hero-actions">
+            <a href="#kontakt" class="btn btn-brass">Dogovorite pregled</a>
+            <a href="#usluge" class="btn btn-ghost">Istražite usluge</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-strip">
+      <div class="container hero-strip-in">
+        <div class="light-toggle">
+          <span class="mono" style="color:rgba(248,245,238,0.55);">Prilagodba svjetlu:</span>
+          <button type="button" class="lt-btn active" data-light="day">Dnevno svjetlo</button>
+          <button type="button" class="lt-btn" data-light="dusk">Sumrak</button>
+        </div>
+        <div class="mono" style="color:rgba(248,245,238,0.48);">Približite kursor središtu za reakciju zjenice</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="usluge" class="section">
+    <div class="container">
+      <div class="sec-head reveal">
+        <span class="mono" style="color:var(--brass-dark);">01 / Što nudimo</span>
+        <h2>Mirna i posvećena briga o <em>vašem vidu</em></h2>
+        <p>Svakom klijentu pristupamo individualno — od mjerenja dioptrije do odabira okvira koji prirodno prati vaše crte lica.</p>
+      </div>
+
+      <div class="ed-list reveal">
+        <div class="ed-row">
+          <span class="mono" style="color:var(--brass-dark);">01</span>
+          <h3>Kontrola vida i optometrija</h3>
+          <p>Temeljita provjera vidne oštrine za daljinu, blizinu i rad na ekranu, uz jasno objašnjenje nalaza i preporuku optimalnih leća.</p>
+        </div>
+        <div class="ed-row">
+          <span class="mono" style="color:var(--brass-dark);">02</span>
+          <h3>Dioptrijske naočale</h3>
+          <p>Pažljivo birani lagani okviri od acetata i titana te precizna ugradnja jednojakosnih, uredskih i progresivnih stakala.</p>
+        </div>
+        <div class="ed-row">
+          <span class="mono" style="color:var(--brass-dark);">03</span>
+          <h3>Sunčane naočale</h3>
+          <p>Potpuna UV400 zaštita, polarizirana stakla za udobniju vožnju i boravak na otvorenom te izrada sunčanih naočala s dioptrijom.</p>
+        </div>
+        <div class="ed-row">
+          <span class="mono" style="color:var(--brass-dark);">04</span>
+          <h3>Kontaktne leće i servis</h3>
+          <p>Savjetovanje pri odabiru dnevnih i mjesečnih leća, otopine za njegu te brzi servis, čišćenje i podešavanje okvira.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE LIFESTYLE LENS SELECTOR -->
+  <section id="nacin-zivota" class="section section-sage">
+    <div class="container">
+      <div class="sec-head reveal">
+        <span class="mono" style="color:var(--brass-dark);">02 / Po vašem danu</span>
+        <h2>Naočale prilagođene <em>vašim navikama</em></h2>
+        <p>Odaberite aktivnost u kojoj najviše naprežete oči i pogledajte koje optičko rješenje daje najveće olakšanje.</p>
+      </div>
+
+      <div class="reveal">
+        <div class="life-tabs" id="lifeTabs">
+          <button type="button" class="life-btn active" data-l="0">Rad za ekranom</button>
+          <button type="button" class="life-btn" data-l="1">Vožnja danju i noću</button>
+          <button type="button" class="life-btn" data-l="2">Čitanje i blizina</button>
+          <button type="button" class="life-btn" data-l="3">Boravak na suncu</button>
+        </div>
+
+        <div class="life-panel">
+          <div>
+            <h3 id="lTitle"></h3>
+            <p id="lDesc"></p>
+          </div>
+          <div class="life-box">
+            <div><div class="lb-lbl">Preporučene leće</div><div class="lb-val" id="lLens"></div></div>
+            <div><div class="lb-lbl">Dodatni sloj</div><div class="lb-val" id="lCoat"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="kontakt" class="section">
+    <div class="container contact-grid reveal">
+      <div>
+        <span class="mono" style="color:var(--brass-dark);">03 / Posjetite nas</span>
+        <h2 style="font-size:clamp(2.1rem, 3.6vw, 3rem); margin-top:10px;">Optika <em>AG</em></h2>
+        <p style="color:var(--ink-2); margin-top:12px;">Rezervirajte svoj termin kontrole vida ili nas posjetite radi savjetovanja i podešavanja naočala.</p>
+
+        <div class="c-list">
+          <div class="c-item"><span>Web</span><strong><a href="https://optika-ag.hr/" target="_blank" rel="noopener">optika-ag.hr</a></strong></div>
+          <div class="c-item"><span>Adresa</span><strong>Unesite točnu adresu poslovnice</strong></div>
+          <div class="c-item"><span>Telefon</span><strong>Unesite broj telefona</strong></div>
+          <div class="c-item"><span>Radno vrijeme</span><strong>Pon – Pet: 09:00 – 20:00 · Sub: 09:00 – 14:00</strong></div>
+        </div>
+      </div>
+
+      <div class="form-wrap">
+        <h3>Rezervacija termina</h3>
+        <p>Ostavite kontakt podatke i javit ćemo vam se u najkraćem roku.</p>
+        <form id="f3" class="f-grid">
+          <div class="f-2">
+            <div class="field"><label for="n3">Ime i prezime</label><input id="n3" type="text" required placeholder="Ana Horvat" /></div>
+            <div class="field"><label for="t3">Telefon</label><input id="t3" type="tel" required placeholder="+385 9x xxx xxxx" /></div>
+          </div>
+          <div class="field">
+            <label for="s3">Usluga</label>
+            <select id="s3">
+              <option>Kontrola vida / određivanje dioptrije</option>
+              <option>Dioptrijske naočale</option>
+              <option>Sunčane naočale</option>
+              <option>Kontaktne leće</option>
+              <option>Servis i podešavanje</option>
+            </select>
+          </div>
+          <div class="field"><label for="m3">Napomena (opcionalno)</label><textarea id="m3" rows="4" placeholder="Željeni dan, dio dana ili pitanje..."></textarea></div>
+          <button type="submit" class="btn btn-forest" style="width:100%;">Pošalji zahtjev</button>
+          <div id="ok3" class="ok-box">Hvala! Vaš zahtjev za termin je zabilježen (prezentacijski prikaz).</div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container foot-row">
+      <div class="serif" style="font-size:1.25rem; color:var(--cream); letter-spacing:0.06em;">OPTIKA AG</div>
+      <div class="mono">© 2026 Optika AG · Očna optika i optometrija</div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // INTERACTIVE OPTICAL IRIS / LIGHT-ADAPTIVE APERTURE CANVAS
+    // =========================================================================
+    const canvas = document.getElementById('irisCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let mode = 'day'; // 'day' (contracted pupil) | 'dusk' (dilated pupil)
+    let ptr = { x: 0, y: 0, active: false };
+    let currentPupil = 0.28;
+    let time = 0;
+
+    // Pre-generate subtle iris fiber offsets for organic look
+    const fibers = Array.from({ length: 140 }, (_, i) => ({
+      angle: (i / 140) * Math.PI * 2,
+      len: 0.72 + Math.random() * 0.26,
+      alpha: 0.08 + Math.random() * 0.22,
+      phase: Math.random() * Math.PI * 2,
+      gold: i % 5 === 0
+    }));
+
+    function resize() {
+      const r = canvas.parentElement.getBoundingClientRect();
+      W = r.width; H = r.height;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    canvas.addEventListener('pointermove', e => {
+      const r = canvas.getBoundingClientRect();
+      ptr.x = e.clientX - r.left;
+      ptr.y = e.clientY - r.top;
+      ptr.active = true;
+    });
+    canvas.addEventListener('pointerleave', () => { ptr.active = false; });
+
+    document.querySelectorAll('.lt-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.lt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        mode = btn.dataset.light;
+      };
+    });
+
+    function drawIris() {
+      time += 0.01;
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W * (W < 820 ? 0.52 : 0.70);
+      const cy = H * 0.50;
+      const maxR = Math.min(W * 0.32, H * 0.40, 310);
+
+      // Compute pupil dilation based on mode + cursor proximity to iris center
+      let targetPupil = mode === 'dusk' ? 0.44 : 0.24;
+      if (ptr.active) {
+        const dist = Math.hypot(ptr.x - cx, ptr.y - cy);
+        const prox = Math.max(0, 1 - dist / (maxR * 1.8));
+        // Closer cursor acts like a light source -> contracts pupil subtly
+        targetPupil = Math.max(0.16, targetPupil - prox * 0.11);
+      }
+      targetPupil += Math.sin(time * 1.4) * 0.012;
+      currentPupil += (targetPupil - currentPupil) * 0.07;
+      const pupilR = maxR * currentPupil;
+
+      // Ambient warm halo
+      const halo = ctx.createRadialGradient(cx, cy, pupilR * 0.8, cx, cy, maxR * 1.35);
+      halo.addColorStop(0, 'rgba(212, 178, 130, 0.14)');
+      halo.addColorStop(0.55, 'rgba(42, 92, 76, 0.10)');
+      halo.addColorStop(1, 'rgba(12, 26, 22, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 1.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer precision degree ring
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248, 245, 238, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 1.06, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let d = 0; d < 72; d++) {
+        const a = (d / 72) * Math.PI * 2 + time * 0.04;
+        const inner = maxR * 1.06;
+        const outer = inner + (d % 6 === 0 ? 10 : 4);
+        ctx.strokeStyle = d % 6 === 0 ? 'rgba(212, 178, 130, 0.45)' : 'rgba(248, 245, 238, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+        ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Radial iris fibers
+      ctx.save();
+      fibers.forEach(f => {
+        const a = f.angle + Math.sin(time * 0.5 + f.phase) * 0.015;
+        const r1 = pupilR * 1.04;
+        const r2 = maxR * f.len;
+        const x1 = cx + Math.cos(a) * r1;
+        const y1 = cy + Math.sin(a) * r1;
+        const x2 = cx + Math.cos(a) * r2;
+        const y2 = cy + Math.sin(a) * r2;
+
+        ctx.strokeStyle = f.gold
+          ? `rgba(212, 178, 130, ${f.alpha * 1.25})`
+          : `rgba(148, 196, 178, ${f.alpha})`;
+        ctx.lineWidth = f.gold ? 1.2 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Deep pupil center
+      const pGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, pupilR);
+      pGrad.addColorStop(0, '#050B09');
+      pGrad.addColorStop(0.85, '#091411');
+      pGrad.addColorStop(1, 'rgba(212, 178, 130, 0.35)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pupil golden rim
+      ctx.strokeStyle = 'rgba(212, 178, 130, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle corneal light catchlight
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(cx - pupilR * 0.38, cy - pupilR * 0.36, pupilR * 0.14, pupilR * 0.08, -Math.PI / 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      requestAnimationFrame(drawIris);
+    }
+    requestAnimationFrame(drawIris);
+
+    // Lifestyle selector
+    const lifeData = [
+      {
+        title: "Ugodan rad bez zamora očiju",
+        desc: "Dugotrajno gledanje u monitore smanjuje treptanje i napreže fokus. Uredske leće s filtrom plavog svjetla pružaju široko vidno polje za ekran i radni stol.",
+        lens: "Uredske ili jednojakosne leće",
+        coat: "Antirefleks + filtar plavog svjetla"
+      },
+      {
+        title: "Sigurnija i opuštenija vožnja",
+        desc: "Posebni antirefleksni slojevi ublažavaju blještavilo LED farova noću, dok polarizirane sunčane leće uklanjaju odbljesak s mokre ceste danju.",
+        lens: "Leće visokog kontrasta / polarizacija",
+        coat: "Noćni antirefleksni sloj"
+      },
+      {
+        title: "Oštrina bez skidanja naočala",
+        desc: "Za prirodno čitanje knjiga, poruka i rad na blizinu bez stalnog mijenjanja naočala idealne su precizno centrirane progresivne ili čitalačke leće.",
+        lens: "Progresivne ili leće za blizinu",
+        coat: "Tvrdi sloj protiv ogrebotina"
+      },
+      {
+        title: "Potpuna zaštita na otvorenom",
+        desc: "Bilo da birate klasične sunčane naočale s dioptrijom ili fotoosjetljive leće koje same tamne na suncu, oči ostaju zaštićene od UV zračenja.",
+        lens: "Sunčane dioptrijske ili fotoosjetljive",
+        coat: "UV400 + hidrofobni sloj"
+      }
+    ];
+    function renderLife(i) {
+      const d = lifeData[i];
+      document.getElementById('lTitle').textContent = d.title;
+      document.getElementById('lDesc').textContent = d.desc;
+      document.getElementById('lLens').textContent = d.lens;
+      document.getElementById('lCoat').textContent = d.coat;
+    }
+    document.querySelectorAll('#lifeTabs .life-btn').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#lifeTabs .life-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderLife(+b.dataset.l);
+      };
+    });
+    renderLife(0);
+
+    // Header scroll transition
+    const hdr = document.getElementById('hdr3');
+    const hero3 = document.getElementById('hero3');
+    window.addEventListener('scroll', () => {
+      hdr.classList.toggle('light', window.scrollY > hero3.offsetHeight - 100);
+    }, { passive: true });
+
+    document.getElementById('mBtn3').onclick = () => document.getElementById('mMenu3').classList.toggle('open');
+    document.querySelectorAll('.m3').forEach(a => a.onclick = () => document.getElementById('mMenu3').classList.remove('open'));
+    document.getElementById('f3').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('ok3').style.display = 'block';
+      e.target.reset();
+    });
+
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  </script>
+</body>
+</html>
